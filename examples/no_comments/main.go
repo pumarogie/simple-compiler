@@ -113,7 +113,7 @@ func main() {
 		print(highScores)
 	`
 
-	fmt.Println("=== Simple Compiler - No Comments Edition ===\n")
+	fmt.Print("=== Simple Compiler - No Comments Edition ===\n\n")
 	fmt.Println("Executing program...")
 	fmt.Println("\n=== Output ===")
 

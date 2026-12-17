@@ -125,7 +125,7 @@ func main() {
 		print(highScores)
 	`
 
-	fmt.Println("=== Simple Compiler - Full Featured Edition ===\n")
+	fmt.Print("=== Simple Compiler - Full Featured Edition ===\n\n")
 	fmt.Println("Executing program...")
 	fmt.Println("\n=== Output ===")
 

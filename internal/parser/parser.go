@@ -81,6 +81,9 @@ func (p *Parser) parseProgram() ast.Node {
 
 func (p *Parser) parseStatement() ast.Node {
 	switch p.current().Type {
+	case token.SEMICOLON:
+		p.advance()
+		return nil
 	case token.IF:
 		return p.parseIfStatement()
 	case token.WHILE:
@@ -256,6 +259,7 @@ func (p *Parser) parseExpression(precedence int) ast.Node {
 		left = p.parseFunctionLiteral()
 	default:
 		p.error(fmt.Sprintf("unexpected token: %s", p.current().Type))
+		p.advance()
 		return nil
 	}
 

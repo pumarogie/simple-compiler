@@ -118,11 +118,33 @@ func TestLexerEdgeCases(t *testing.T) {
 	}
 }
 
+func singleStatement(t *testing.T, node ast.Node) ast.Node {
+	t.Helper()
+	program, ok := node.(*ast.Program)
+	if !ok {
+		t.Fatalf("expected *ast.Program, got %T", node)
+	}
+	if len(program.Statements) != 1 {
+		t.Fatalf("expected one statement, got %d", len(program.Statements))
+	}
+	return program.Statements[0]
+}
+
+func singleExpression(t *testing.T, node ast.Node) ast.Node {
+	t.Helper()
+	statement := singleStatement(t, node)
+	expr, ok := statement.(*ast.ExpressionStatement)
+	if !ok {
+		t.Fatalf("expected *ast.ExpressionStatement, got %T", statement)
+	}
+	return expr.Expression
+}
+
 func TestParserIntegerLiteral(t *testing.T) {
 	input := "5"
 	lex := lexer.New(input)
 	p := parser.New(lex)
-	node := p.Parse()
+	node := singleExpression(t, p.Parse())
 
 	intLit, ok := node.(*ast.IntegerLiteral)
 	if !ok {
@@ -138,7 +160,7 @@ func TestParserIdentifier(t *testing.T) {
 	input := "myVar"
 	lex := lexer.New(input)
 	p := parser.New(lex)
-	node := p.Parse()
+	node := singleExpression(t, p.Parse())
 
 	ident, ok := node.(*ast.Identifier)
 	if !ok {
@@ -168,7 +190,7 @@ func TestParserInfixExpressions(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			lex := lexer.New(tt.input)
 			p := parser.New(lex)
-			node := p.Parse()
+			node := singleExpression(t, p.Parse())
 
 			infixExp, ok := node.(*ast.InfixExpression)
 			if !ok {
@@ -275,7 +297,7 @@ func TestParserOperatorPrecedence(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			lex := lexer.New(tt.input)
 			p := parser.New(lex)
-			node := p.Parse()
+			node := singleExpression(t, p.Parse())
 			tt.check(t, node)
 		})
 	}
@@ -285,7 +307,7 @@ func TestParserParentheses(t *testing.T) {
 	input := "(5 + 3) * 2"
 	lex := lexer.New(input)
 	p := parser.New(lex)
-	node := p.Parse()
+	node := singleExpression(t, p.Parse())
 
 	// Should parse as: (5 + 3) * 2
 	infixExp, ok := node.(*ast.InfixExpression)
@@ -311,7 +333,7 @@ func TestParserAssignment(t *testing.T) {
 	input := "x = 10 + 5"
 	lex := lexer.New(input)
 	p := parser.New(lex)
-	node := p.Parse()
+	node := singleStatement(t, p.Parse())
 
 	assignment, ok := node.(*ast.Assignment)
 	if !ok {
@@ -343,7 +365,7 @@ func TestParserErrors(t *testing.T) {
 			name:          "unclosed parenthesis",
 			input:         "(5 + 3",
 			expectError:   true,
-			errorContains: "closing parenthesis",
+			errorContains: "expected ')' after expression",
 		},
 		{
 			name:        "valid expression",
@@ -390,7 +412,7 @@ func TestEvaluatorIntegerLiteral(t *testing.T) {
 	eval := evaluator.New(env)
 	result := eval.Eval(node)
 
-	if result != 42 {
+	if result != int64(42) {
 		t.Errorf("result wrong. expected=42, got=%d", result)
 	}
 }
@@ -438,7 +460,7 @@ func TestEvaluatorAssignment(t *testing.T) {
 	eval := evaluator.New(env)
 	result := eval.Eval(node)
 
-	if result != 10 {
+	if result != int64(10) {
 		t.Errorf("result wrong. expected=10, got=%d", result)
 	}
 
@@ -447,14 +469,14 @@ func TestEvaluatorAssignment(t *testing.T) {
 		t.Fatal("variable 'x' not found in environment")
 	}
 
-	if val != 10 {
+	if val != int64(10) {
 		t.Errorf("stored value wrong. expected=10, got=%d", val)
 	}
 }
 
 func TestEvaluatorVariableReference(t *testing.T) {
 	env := evaluator.NewEnvironment()
-	env.Set("x", 42)
+	env.Set("x", int64(42))
 
 	input := "x + 8"
 	lex := lexer.New(input)
@@ -464,7 +486,7 @@ func TestEvaluatorVariableReference(t *testing.T) {
 	eval := evaluator.New(env)
 	result := eval.Eval(node)
 
-	if result != 50 {
+	if result != int64(50) {
 		t.Errorf("result wrong. expected=50, got=%d", result)
 	}
 }
@@ -479,7 +501,7 @@ func TestEvaluatorAssignmentWithExpression(t *testing.T) {
 	eval := evaluator.New(env)
 	result := eval.Eval(node)
 
-	if result != 13 {
+	if result != int64(13) {
 		t.Errorf("result wrong. expected=13, got=%d", result)
 	}
 
@@ -488,7 +510,7 @@ func TestEvaluatorAssignmentWithExpression(t *testing.T) {
 		t.Fatal("variable 'y' not found in environment")
 	}
 
-	if val != 13 {
+	if val != int64(13) {
 		t.Errorf("stored value wrong. expected=13, got=%d", val)
 	}
 }
@@ -574,7 +596,7 @@ func TestIntegrationChainedOperations(t *testing.T) {
 	ast1 := p1.Parse()
 	result1 := eval.Eval(ast1)
 
-	if result1 != 10 {
+	if result1 != int64(10) {
 		t.Errorf("first assignment result wrong. expected=10, got=%d", result1)
 	}
 
@@ -584,7 +606,7 @@ func TestIntegrationChainedOperations(t *testing.T) {
 	ast2 := p2.Parse()
 	result2 := eval.Eval(ast2)
 
-	if result2 != 15 {
+	if result2 != int64(15) {
 		t.Errorf("second assignment result wrong. expected=15, got=%d", result2)
 	}
 
@@ -594,18 +616,18 @@ func TestIntegrationChainedOperations(t *testing.T) {
 	ast3 := p3.Parse()
 	result3 := eval.Eval(ast3)
 
-	if result3 != 150 {
+	if result3 != int64(150) {
 		t.Errorf("third assignment result wrong. expected=150, got=%d", result3)
 	}
 
 	// Verify all variables exist with correct values
-	if val, ok := env.Get("a"); !ok || val != 10 {
+	if val, ok := env.Get("a"); !ok || val != int64(10) {
 		t.Errorf("variable 'a' wrong. expected=10, got=%d", val)
 	}
-	if val, ok := env.Get("b"); !ok || val != 15 {
+	if val, ok := env.Get("b"); !ok || val != int64(15) {
 		t.Errorf("variable 'b' wrong. expected=15, got=%d", val)
 	}
-	if val, ok := env.Get("c"); !ok || val != 150 {
+	if val, ok := env.Get("c"); !ok || val != int64(150) {
 		t.Errorf("variable 'c' wrong. expected=150, got=%d", val)
 	}
 }
@@ -622,4 +644,28 @@ func findSubstring(s, substr string) bool {
 		}
 	}
 	return false
+}
+
+func TestStatementProgress(t *testing.T) {
+	for _, tc := range []struct {
+		input     string
+		wantError bool
+	}{
+		{"if (true) { print(1); };", false},
+		{"} print(2);", true},
+		{"{ ) }", true},
+	} {
+		p := parser.New(lexer.New(tc.input))
+		p.Parse()
+		if (len(p.Errors()) > 0) != tc.wantError {
+			t.Errorf("%q: errors = %v", tc.input, p.Errors())
+		}
+	}
+}
+
+func TestIdentifierWithDigits(t *testing.T) {
+	l := lexer.New("str1 = 2")
+	if tok := l.NextToken(); tok.Type != token.IDENT || tok.Literal != "str1" {
+		t.Fatalf("unexpected identifier: %v", tok)
+	}
 }

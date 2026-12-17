@@ -1,6 +1,6 @@
 # Simple Compiler in Go
 
-A feature-rich interpreter implemented in Go that supports dynamic typing, functions with closures, arrays, hash maps, strings, and more. This project demonstrates the complete architecture of a modern programming language implementation, from lexical analysis to evaluation.
+A tree-walking interpreter written in Go. Follow a program from tokens through a Pratt parser to an evaluator with closures, recursion, arrays and hash maps.
 
 ## Features
 
@@ -196,6 +196,7 @@ simple-compiler/
 │   └── evaluator/
 │       ├── environment.go    # Lexically scoped variable storage
 │       └── evaluator.go      # Dynamic tree-walking interpreter
+├── examples/                # Standalone demo programs
 ├── test/
 │   └── integration_test.go   # Comprehensive test suite
 ├── .gitignore
@@ -214,7 +215,7 @@ simple-compiler/
 Clone the repository:
 
 ```bash
-git clone https://github.com/phillips/simple-compiler.git
+git clone https://github.com/pumarogie/simple-compiler.git
 cd simple-compiler
 ```
 
@@ -238,7 +239,7 @@ go build -o compiler ./cmd/compiler
 #### Run tests:
 
 ```bash
-go test ./test/...
+go test ./...
 ```
 
 ## Example Programs
@@ -468,7 +469,7 @@ The project includes comprehensive tests covering:
 
 Run tests:
 ```bash
-go test -v ./test/...
+go test -v ./...
 ```
 
 ## Performance Characteristics
